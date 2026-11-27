@@ -3,8 +3,9 @@
 (function () {
   const { CATEGORIES, parseEntry } = window.WAI_WORDS;
 
-  const POINTS = [5, 3, 2]; // อันดับ 1/2/3 ได้ 5/3/2 ที่เหลือได้ 1
-  const pointsFor = (rank) => POINTS[rank] ?? 1;
+  // คะแนนตามจำนวนผู้เล่น: เล่น N คน → คนแรกได้ N, คนถัดไปได้ N-1, ... คนสุดท้ายได้ 1
+  // เช่น 4 คน = 4/3/2/1, 5 คน = 5/4/3/2/1 (ตอบไม่ได้ = 0)
+  const pointsFor = (rank, playerCount) => Math.max(1, playerCount - rank);
   const VOTE_MS = 20000;
   const LIMITS = { rounds: [1, 10], roundTime: [60, 900] };
   const MAX_PLAYERS = 12;
@@ -159,7 +160,7 @@
     const r = room.r;
     delete r.pending[id];
     const rank = r.solved.length;
-    const pts = pointsFor(rank);
+    const pts = pointsFor(rank, r.participants.length);
     r.solved.push(id);
     r.roundPoints[id] = pts;
     getP(room, id).score += pts;

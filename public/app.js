@@ -419,7 +419,7 @@ function renderGame() {
   $('#guessNote').textContent = solved
     ? `🎉 ถูกต้อง! คุณคือ "${me.word}" — ช่วยตอบคำถามเพื่อนต่อได้เลย`
     : waiting ? 'รอเพื่อนโหวตคำทาย...'
-    : myTurn ? 'ทายผิดก็จบตา · ตอบถูกยิ่งเร็วยิ่งได้คะแนนเยอะ (5/3/2/1)'
+    : myTurn ? `ทายผิดก็จบตา · ตอบถูกตอนนี้ได้ ${Math.max(1, S.players.filter((p) => p.inRound).length - S.players.filter((p) => p.solvedRank >= 0).length)} คะแนน`
     : '';
 
   if (myTurn && lastAsker !== S.me) {
