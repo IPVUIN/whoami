@@ -2,7 +2,7 @@
 
 เกมทายว่า "ฉันคือใคร" เล่นกับเพื่อนผ่านเว็บ (มือถือ/คอมก็ได้) เปิดคอลคุยกันไปด้วย
 
-🔗 **เล่นได้ที่ https://whoami-three-nu.vercel.app**
+🔗 **เล่นได้ที่ https://whoami-wowza.vercel.app**
 
 แก้โค้ดแล้วอยากอัปเดตเว็บ: แค่ `git push` ขึ้น branch `main` — Vercel ผูกกับ GitHub ไว้แล้ว จะ deploy ให้อัตโนมัติ
 
