@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Who Am I?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="toast" hidden></div>
+
+  <!-- หน้าแรก -->
+  <section id="home" class="screen" hidden>
+    <div class="card narrow center">
+      <h1 class="logo">Who Am I<span>?</span></h1>
+      <p class="muted">ทุกคนมีคำบนหัว เห็นของเพื่อน แต่ไม่เห็นของตัวเอง<br />ถามคำถามทีละตา แล้วทายให้ถูกก่อนคนอื่น!</p>
+      <label>ชื่อของคุณ<input id="nameInput" maxlength="16" placeholder="เช่น บอส" /></label>
+      <button id="createBtn" class="primary big">สร้างห้องใหม่</button>
+      <div class="or">หรือ</div>
+      <div class="row">
+        <input id="codeInput" maxlength="4" placeholder="รหัสห้อง" class="code-input" />
+        <button id="joinBtn">เข้าห้อง</button>
+      </div>
+      <details class="rules">
+        <summary>วิธีเล่น</summary>
+        <ol>
+          <li>ทุกคนได้คำคนละ 1 คำ (เห็นของเพื่อน ไม่เห็นของตัวเอง)</li>
+          <li>เวียนกันทีละตา ถึงตาใครให้ถามเพื่อน 1 คำถาม (คุยกันทางคอล/แชท) เช่น "ฉันเป็นผู้ชายไหม?"</li>
+          <li>จะทายได้ <b>เฉพาะตาตัวเอง</b> — ทายแล้วหรือกด "จบตา" ก็ไปตาคนถัดไป</li>
+          <li>ถ้าระบบตรวจคำทายไม่ได้ เพื่อนจะโหวตตัดสิน</li>
+          <li>ตอบถูกอันดับ 1 / 2 / 3 ได้ 5 / 3 / 2 คะแนน ที่เหลือได้ 1</li>
+          <li>รวมคะแนนทุกรอบ ใครมากสุดชนะ!</li>
+        </ol>
+      </details>
+    </div>
+  </section>
+
+  <!-- ล็อบบี้ -->
+  <section id="lobby" class="screen" hidden>
+    <div class="card narrow">
+      <div class="room-head">
+        <div>
+          <div class="muted small">รหัสห้อง</div>
+          <div id="lobbyCode" class="room-code"></div>
+        </div>
+        <button id="copyLink">📋 คัดลอกลิงก์ชวนเพื่อน</button>
+      </div>
+      <h3>ผู้เล่น</h3>
+      <ul id="lobbyPlayers" class="plist"></ul>
+
+      <h3>ตั้งค่า <span id="hostNote" class="muted small"></span></h3>
+      <div class="settings">
+        <label>การได้คำ
+          <select id="setWordMode">
+            <option value="random">สุ่มจากหมวด</option>
+            <option value="custom">เพื่อนตั้งคำให้กันเอง</option>
+          </select>
+        </label>
+        <label id="catWrap">หมวด
+          <select id="setCategory"></select>
+        </label>
+        <label>จำนวนรอบ<input id="setRounds" type="number" min="1" max="10" /></label>
+        <label>เวลาต่อรอบ (วินาที)<input id="setRoundTime" type="number" min="60" max="900" step="30" /></label>
+        <label id="customWrap" class="full">คำของคุณเอง (บรรทัดละคำ ใส่ชื่ออื่นคั่นด้วย | เช่น <code>ลูฟี่|luffy</code>)
+          <textarea id="setCustomList" rows="5"></textarea>
+        </label>
+      </div>
+      <button id="startBtn" class="primary big">เริ่มเกม</button>
+      <p id="waitHost" class="muted center">รอเจ้าของห้องกดเริ่ม...</p>
+      <button class="ghost leaveBtn">ออกจากห้อง</button>
+    </div>
+  </section>
+
+  <!-- ตั้งคำให้เพื่อน -->
+  <section id="writing" class="screen" hidden>
+    <div class="card narrow center">
+      <div class="muted">รอบที่ <span class="roundNo"></span></div>
+      <h2>ตั้งคำให้ <span id="writeTarget" class="hl"></span></h2>
+      <p class="muted small">เจ้าตัวจะไม่เห็นคำนี้ แต่คนอื่นเห็น · ใส่ชื่อเรียกอื่นคั่นด้วย | ได้</p>
+      <div id="writeForm" class="row">
+        <input id="writeInput" maxlength="60" placeholder="เช่น โกคู|goku" />
+        <button id="writeBtn" class="primary">ส่ง</button>
+      </div>
+      <p id="writeDone" class="ok" hidden>✅ ส่งแล้ว รอเพื่อนคนอื่น...</p>
+      <p id="writeWaiting" class="muted small"></p>
+      <button id="forceStartBtn" class="ghost" hidden>เริ่มเลย (คนที่ยังไม่ตั้ง จะได้คำสุ่ม)</button>
+    </div>
+  </section>
+
+  <!-- ระหว่างเล่น -->
+  <section id="game" class="screen" hidden>
+    <header class="topbar">
+      <div>รอบ <b class="roundNo"></b>/<span class="roundTotal"></span></div>
+      <div class="timer">⏱ <b id="roundTimer" data-ends></b></div>
+      <div>ห้อง <b class="codeLabel"></b></div>
+    </header>
+
+    <div class="layout">
+      <div class="main">
+        <div id="playersGrid" class="grid"></div>
+
+        <div id="turnPanel" class="card">
+          <div id="turnInfo"></div>
+          <div id="guessBox" hidden>
+            <div class="row">
+              <input id="guessInput" maxlength="60" placeholder="คิดว่าตัวเองคือ...?" />
+              <button id="guessBtn" class="primary">ทาย!</button>
+            </div>
+            <button id="endTurnBtn" class="big">ยังไม่ทาย จบตา ⏭</button>
+          </div>
+          <button id="skipTurnBtn" class="ghost small" hidden>ข้ามตาคนนี้ (เจ้าของห้อง)</button>
+          <div id="guessNote" class="muted small"></div>
+        </div>
+
+        <div id="pendingList"></div>
+      </div>
+
+      <aside class="side">
+        <div class="card">
+          <h3>📝 โน้ตของฉัน</h3>
+          <textarea id="notes" rows="6" placeholder="จดคำใบ้ที่ได้จากเพื่อนไว้ตรงนี้ (เห็นคนเดียว)"></textarea>
+        </div>
+        <div class="card">
+          <h3>📜 เหตุการณ์</h3>
+          <ul id="log" class="log"></ul>
+        </div>
+        <button id="endRoundBtn" class="ghost small" hidden>จบรอบนี้ (เจ้าของห้อง)</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- สรุปผล -->
+  <section id="results" class="screen" hidden>
+    <div class="card narrow center">
+      <h2 id="resultTitle"></h2>
+      <table class="scores">
+        <thead><tr><th>#</th><th>ชื่อ</th><th>คำ</th><th>รอบนี้</th><th>รวม</th></tr></thead>
+        <tbody id="resultRows"></tbody>
+      </table>
+      <button id="nextRoundBtn" class="primary big" hidden>รอบถัดไป ▶</button>
+      <button id="lobbyBtn" class="big" hidden>กลับล็อบบี้ / เล่นใหม่</button>
+      <p id="resultWait" class="muted">รอเจ้าของห้อง...</p>
+      <button class="ghost leaveBtn">ออกจากห้อง</button>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="words.js"></script>
+  <script src="game.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

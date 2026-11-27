@@ -1,0 +1,9 @@
+{
+  "name": "who-am-i",
+  "version": "2.0.0",
+  "description": "เกม Who Am I เล่นกับเพื่อนผ่านเว็บ (Vercel + Supabase Realtime)",
+  "private": true,
+  "scripts": {
+    "dev": "npx serve public"
+  }
+}
