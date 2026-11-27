@@ -4,7 +4,7 @@
 
 🔗 **เล่นได้ที่ https://whoami-three-nu.vercel.app**
 
-แก้โค้ดแล้วอยากอัปเดตเว็บ: รัน `npx vercel --prod` ในโฟลเดอร์นี้
+แก้โค้ดแล้วอยากอัปเดตเว็บ: แค่ `git push` ขึ้น branch `main` — Vercel ผูกกับ GitHub ไว้แล้ว จะ deploy ให้อัตโนมัติ
 
 ## สถาปัตยกรรม
 - **Vercel** โฮสต์หน้าเว็บ (ไฟล์ static ในโฟลเดอร์ `public/` ไม่มี build)
@@ -15,12 +15,9 @@
 
 ค่าเชื่อมต่อ Supabase อยู่ที่ `public/config.js` (publishable key เปิดเผยได้)
 
-## Deploy ขึ้น Vercel
-```powershell
-npx vercel --prod
-```
-ครั้งแรกจะให้ login และถามค่าตั้งต้น ตอบตามค่า default ได้เลย (ใช้ `vercel.json` ที่เตรียมไว้)
-จะได้ลิงก์ เช่น `https://who-am-i-xxx.vercel.app` → เปิด → สร้างห้อง → "คัดลอกลิงก์ชวนเพื่อน"
+## Deploy
+- ผูก Vercel กับ repo นี้แล้ว: push ขึ้น `main` = deploy production อัตโนมัติ
+- deploy เองจากเครื่องก็ได้: `npx vercel --prod`
 
 ## รันในเครื่อง
 ```powershell
