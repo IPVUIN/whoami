@@ -21,12 +21,12 @@ let lastSolvedCount = 0;
 
 // ---------- utils ----------
 let toastTimer;
-function toast(msg) {
+function toast(msg, ms = 2600) {
   const el = $('#toast');
   el.textContent = msg;
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (el.hidden = true), 2600);
+  toastTimer = setTimeout(() => (el.hidden = true), ms);
 }
 function show(id) {
   for (const el of $$('.screen')) el.hidden = el.id !== id;
@@ -411,6 +411,11 @@ function renderGame() {
   // ตาของใคร
   const solved = me?.solvedRank >= 0;
   const out = !!me?.out;
+  // เพิ่งทายผิด/ยอมแพ้ → เด้งเฉลยให้เห็นชัดๆ
+  if (out && renderGame.outShown !== `${S.code}:${S.round}`) {
+    renderGame.outShown = `${S.code}:${S.round}`;
+    toast(`❌ ผิด! เฉลยคือ "${me.word}"`, 5000);
+  }
   const waiting = S.pending.some((pg) => pg.id === S.me);
   const asker = S.players.find((p) => p.id === t?.askerId);
   let info;
@@ -429,7 +434,7 @@ function renderGame() {
   $('#skipTurnBtn').hidden = !(isHost() && t && !myTurn && !S.pending.some((pg) => pg.id === t.askerId));
   $('#guessNote').textContent = solved
     ? `🎉 ถูกต้อง! คุณคือ "${me.word}" — ช่วยตอบคำถามเพื่อนต่อได้เลย`
-    : out ? '💀 ทายผิดแล้ว หมดสิทธิ์รอบนี้ — นั่งรอรอบหน้า (ช่วยตอบคำถามเพื่อนได้นะ)'
+    : out ? `💀 เฉลย: คุณคือ "${me.word}" — หมดสิทธิ์รอบนี้ นั่งรอรอบหน้า (ช่วยตอบคำถามเพื่อนได้นะ)`
     : waiting ? 'รอเพื่อนโหวตคำทาย...'
     : myTurn && S.final ? `ตอบถูกได้ ${Math.max(1, S.players.filter((p) => p.inRound).length - S.players.filter((p) => p.solvedRank >= 0).length)} คะแนน · ผิดหรือยอมแพ้ได้ 0`
     : myTurn ? `⚠️ ทายผิด = หมดสิทธิ์รอบนี้ · ตอบถูกตอนนี้ได้ ${Math.max(1, S.players.filter((p) => p.inRound).length - S.players.filter((p) => p.solvedRank >= 0).length)} คะแนน`

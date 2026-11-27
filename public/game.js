@@ -174,7 +174,7 @@
     const r = room.r;
     delete r.pending[id];
     r.out.push(id);
-    addLog(room, `❌ ${nameOf(room, id)} ทายผิด: "${text}" — หมดสิทธิ์รอบนี้`);
+    addLog(room, `❌ ${nameOf(room, id)} ทายผิด: "${text}" — เฉลยคือ "${r.words[id].word}"`);
     if (r.turn?.askerId === id) advanceTurn(room);
     checkRoundEnd(room);
   }
@@ -315,7 +315,8 @@
         if (r.final) {
           // ช่วงตอบสุดท้าย: ไม่ตอบ = ยอมแพ้ ได้ 0 คะแนน
           r.out.push(who);
-          addLog(room, who === from ? `🏳️ ${nameOf(room, who)} ยอมแพ้` : `⏭ เจ้าของห้องข้าม ${nameOf(room, who)} (ไม่ได้ตอบ)`);
+          const ans = r.words[who].word;
+          addLog(room, who === from ? `🏳️ ${nameOf(room, who)} ยอมแพ้ — เฉลยคือ "${ans}"` : `⏭ เจ้าของห้องข้าม ${nameOf(room, who)} (ไม่ได้ตอบ) — เฉลยคือ "${ans}"`);
           advanceTurn(room);
           checkRoundEnd(room);
           return true;
@@ -389,7 +390,8 @@
         id: p.id, name: p.name, score: p.score, connected: p.connected,
         inRound, solvedRank: rank,
         out: !!r && r.out.includes(p.id),
-        word: w && (p.id !== me || rank >= 0 || reveal) ? w.word : null,
+        // คนที่ทายผิด/ยอมแพ้ ได้เห็นเฉลยคำตัวเองทันที
+        word: w && (p.id !== me || rank >= 0 || reveal || r.out.includes(p.id)) ? w.word : null,
         roundPoints: r ? r.roundPoints[p.id] || 0 : 0,
       };
     });
