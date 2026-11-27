@@ -86,6 +86,7 @@
       participants,
       words: {},
       solved: [],
+      out: [], // ทายผิดแล้ว หมดสิทธิ์รอบนี้
       roundPoints: {},
       pending: {},
       turnOrder: [],
@@ -117,7 +118,7 @@
     advanceTurn(room);
   }
 
-  const canStillPlay = (room, id) => isOnline(room, id) && !room.r.solved.includes(id);
+  const canStillPlay = (room, id) => isOnline(room, id) && !room.r.solved.includes(id) && !room.r.out.includes(id);
 
   // ตาถัดไป: ข้ามคนที่ตอบถูกแล้วหรือหลุด (ไม่มีจับเวลาต่อตา)
   function advanceTurn(room) {
@@ -172,8 +173,10 @@
   function wrongGuess(room, id, text) {
     const r = room.r;
     delete r.pending[id];
-    addLog(room, `❌ ${nameOf(room, id)} ทายผิด: "${text}"`);
+    r.out.push(id);
+    addLog(room, `❌ ${nameOf(room, id)} ทายผิด: "${text}" — หมดสิทธิ์รอบนี้`);
     if (r.turn?.askerId === id) advanceTurn(room);
+    checkRoundEnd(room);
   }
 
   function resolvePending(room, id, timedOut = false) {
@@ -208,8 +211,14 @@
     }
   }
 
+  // รองรับ state จากเวอร์ชันเก่า (ห้องที่ค้างใน localStorage ก่อนอัปเดต)
+  function upgrade(room) {
+    if (room.r && !room.r.out) room.r.out = [];
+  }
+
   // ---------- รับรายชื่อคนออนไลน์ (จาก Supabase Presence) ----------
   function setPresence(room, onlineIds) {
+    upgrade(room);
     let changed = false;
     for (const p of [...room.players]) {
       const on = onlineIds.has(p.id);
@@ -226,6 +235,7 @@
   // ---------- คำสั่งจากผู้เล่น ----------
   // คืนค่า true ถ้า state เปลี่ยน
   function apply(room, from, a) {
+    upgrade(room);
     const me = getP(room, from);
     const isHost = from === room.hostId;
     const r = room.r;
@@ -307,7 +317,7 @@
       }
       case 'guess': {
         if (room.phase !== 'playing' || r.turn?.askerId !== from) return false;
-        if (r.solved.includes(from) || r.pending[from]) return false;
+        if (r.solved.includes(from) || r.out.includes(from) || r.pending[from]) return false;
         const guess = String(a.text || '').trim().slice(0, 60);
         if (!guess) return false;
         const w = r.words[from];
@@ -335,6 +345,7 @@
 
   // ---------- นาฬิกา (เจ้าของห้องเรียกทุก 250ms) ----------
   function tick(room) {
+    upgrade(room);
     if (room.phase !== 'playing') return false;
     const t = now();
     const r = room.r;
@@ -355,6 +366,7 @@
 
   // ---------- มุมมองของผู้เล่นแต่ละคน (ซ่อนคำของตัวเอง) ----------
   function view(room, me) {
+    upgrade(room);
     const r = room.r;
     const reveal = room.phase === 'roundEnd' || room.phase === 'gameOver';
     const players = room.players.map((p) => {
@@ -364,6 +376,7 @@
       return {
         id: p.id, name: p.name, score: p.score, connected: p.connected,
         inRound, solvedRank: rank,
+        out: !!r && r.out.includes(p.id),
         word: w && (p.id !== me || rank >= 0 || reveal) ? w.word : null,
         roundPoints: r ? r.roundPoints[p.id] || 0 : 0,
       };

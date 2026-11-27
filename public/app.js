@@ -390,8 +390,9 @@ function renderGame() {
       if (p.id === S.me) cls.push('me');
       if (t?.askerId === p.id) cls.push('turn');
       if (p.solvedRank >= 0) cls.push('solved');
+      if (p.out) cls.push('out');
       if (!p.connected) cls.push('offline');
-      const badge = p.solvedRank >= 0 ? `✓ อันดับ ${p.solvedRank + 1}` : t?.askerId === p.id ? '🎤 ถึงตา' : '';
+      const badge = p.solvedRank >= 0 ? `✓ อันดับ ${p.solvedRank + 1}` : p.out ? '💀 หมดสิทธิ์' : t?.askerId === p.id ? '🎤 ถึงตา' : '';
       const word = p.word ? `<div class="word">${esc(p.word)}</div>` : `<div class="word hidden">❓❓❓</div>`;
       return `<div class="${cls.join(' ')}">
         ${badge ? `<span class="badge">${badge}</span>` : ''}
@@ -405,6 +406,7 @@ function renderGame() {
 
   // ตาของใคร
   const solved = me?.solvedRank >= 0;
+  const out = !!me?.out;
   const waiting = S.pending.some((pg) => pg.id === S.me);
   const asker = S.players.find((p) => p.id === t?.askerId);
   let info;
@@ -413,13 +415,14 @@ function renderGame() {
   else info = `<div class="q">ตาของ <span class="hl">${esc(asker?.name)}</span></div>
       <div class="muted">คำของเขาคือ <b class="hl">${esc(asker?.word || '?')}</b> — ตอบคำถามเขาได้เลย</div>`;
   $('#turnInfo').innerHTML = info;
-  $('#guessBox').hidden = !myTurn || solved;
+  $('#guessBox').hidden = !myTurn || solved || out;
   $('#guessInput').disabled = $('#guessBtn').disabled = $('#endTurnBtn').disabled = waiting;
   $('#skipTurnBtn').hidden = !(isHost() && t && !myTurn && !S.pending.some((pg) => pg.id === t.askerId));
   $('#guessNote').textContent = solved
     ? `🎉 ถูกต้อง! คุณคือ "${me.word}" — ช่วยตอบคำถามเพื่อนต่อได้เลย`
+    : out ? '💀 ทายผิดแล้ว หมดสิทธิ์รอบนี้ — นั่งรอรอบหน้า (ช่วยตอบคำถามเพื่อนได้นะ)'
     : waiting ? 'รอเพื่อนโหวตคำทาย...'
-    : myTurn ? `ทายผิดก็จบตา · ตอบถูกตอนนี้ได้ ${Math.max(1, S.players.filter((p) => p.inRound).length - S.players.filter((p) => p.solvedRank >= 0).length)} คะแนน`
+    : myTurn ? `⚠️ ทายผิด = หมดสิทธิ์รอบนี้ · ตอบถูกตอนนี้ได้ ${Math.max(1, S.players.filter((p) => p.inRound).length - S.players.filter((p) => p.solvedRank >= 0).length)} คะแนน`
     : '';
 
   if (myTurn && lastAsker !== S.me) {
@@ -478,7 +481,7 @@ function renderResults() {
   $('#resultRows').innerHTML = rows
     .map((p, i) => `<tr class="${i === 0 ? 'first' : ''}">
       <td>${i === 0 && over ? '🥇' : i + 1}</td><td>${esc(p.name)}${p.id === S.me ? ' (คุณ)' : ''}</td>
-      <td class="w">${esc(p.word)}${p.solvedRank >= 0 ? ' ✓' : ''}</td>
+      <td class="w">${esc(p.word)}${p.solvedRank >= 0 ? ' ✓' : p.out ? ' ✗' : ''}</td>
       <td>${p.roundPoints ? '+' + p.roundPoints : '-'}</td><td><b>${p.score}</b></td></tr>`)
     .join('');
   $('#nextRoundBtn').hidden = !(isHost() && !over);
