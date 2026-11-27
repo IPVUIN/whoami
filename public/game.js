@@ -311,7 +311,16 @@
       case 'endTurn': {
         if (room.phase !== 'playing' || !r.turn || r.pending[r.turn.askerId]) return false;
         if (r.turn.askerId !== from && !isHost) return false;
-        if (r.turn.askerId !== from) addLog(room, `⏭ เจ้าของห้องข้ามตาของ ${nameOf(room, r.turn.askerId)}`);
+        const who = r.turn.askerId;
+        if (r.final) {
+          // ช่วงตอบสุดท้าย: ไม่ตอบ = ยอมแพ้ ได้ 0 คะแนน
+          r.out.push(who);
+          addLog(room, who === from ? `🏳️ ${nameOf(room, who)} ยอมแพ้` : `⏭ เจ้าของห้องข้าม ${nameOf(room, who)} (ไม่ได้ตอบ)`);
+          advanceTurn(room);
+          checkRoundEnd(room);
+          return true;
+        }
+        if (who !== from) addLog(room, `⏭ เจ้าของห้องข้ามตาของ ${nameOf(room, who)}`);
         advanceTurn(room);
         return true;
       }
@@ -349,9 +358,12 @@
     if (room.phase !== 'playing') return false;
     const t = now();
     const r = room.r;
-    if (t >= r.endsAt) {
-      addLog(room, '⏰ หมดเวลา!');
-      endRound(room);
+    if (!r.final && t >= r.endsAt) {
+      // หมดเวลา → ทุกคนที่ยังเหลือต้องพิมพ์คำตอบสุดท้ายทีละคน (คนละ 1 ครั้ง)
+      r.final = true;
+      addLog(room, '⏰ หมดเวลา! คนที่เหลือต้องพิมพ์คำตอบสุดท้ายทีละคน');
+      if (!r.turn || !canStillPlay(room, r.turn.askerId)) advanceTurn(room);
+      checkRoundEnd(room);
       return true;
     }
     let changed = false;
@@ -399,6 +411,7 @@
       categories: Object.fromEntries(Object.entries(CATEGORIES).map(([k, v]) => [k, v.label])),
       players,
       roundEndsAt: r?.endsAt || 0,
+      final: !!r?.final,
       turn: r?.turn ? { askerId: r.turn.askerId } : null,
       pending: r
         ? Object.entries(r.pending).map(([id, pg]) => ({

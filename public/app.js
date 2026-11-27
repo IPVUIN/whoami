@@ -379,7 +379,11 @@ function renderGame() {
   for (const el of $$('.roundNo')) el.textContent = S.round;
   for (const el of $$('.roundTotal')) el.textContent = S.settings.rounds;
   for (const el of $$('.codeLabel')) el.textContent = S.code;
-  $('#roundTimer').dataset.ends = S.roundEndsAt;
+  $('#roundTimer').dataset.ends = S.final ? '' : S.roundEndsAt;
+  if (S.final) {
+    $('#roundTimer').textContent = 'หมดเวลา!';
+    $('#roundTimer').classList.add('low');
+  }
 
   // การ์ดผู้เล่น
   const myTurn = t?.askerId === S.me;
@@ -411,9 +415,14 @@ function renderGame() {
   const asker = S.players.find((p) => p.id === t?.askerId);
   let info;
   if (!t) info = '<span class="muted">กำลังเปลี่ยนตา...</span>';
+  else if (S.final && myTurn) info = `<div class="q hl">⏰ หมดเวลา! ตาคุณตอบสุดท้าย</div><div class="muted">ห้ามถามแล้ว พิมพ์คำตอบเลย (ตอบได้ครั้งเดียว)</div>`;
+  else if (S.final) info = `<div class="q">⏰ ตาตอบสุดท้ายของ <span class="hl">${esc(asker?.name)}</span></div>
+      <div class="muted">คำของเขาคือ <b class="hl">${esc(asker?.word || '?')}</b> — รอเขาพิมพ์คำตอบ</div>`;
   else if (myTurn) info = `<div class="q hl">🎤 ถึงตาคุณแล้ว!</div><div class="muted">ถามเพื่อน 1 คำถาม แล้วจะ <b>ทาย</b> หรือ <b>จบตา</b> ก็ได้</div>`;
   else info = `<div class="q">ตาของ <span class="hl">${esc(asker?.name)}</span></div>
       <div class="muted">คำของเขาคือ <b class="hl">${esc(asker?.word || '?')}</b> — ตอบคำถามเขาได้เลย</div>`;
+  $('#endTurnBtn').textContent = S.final ? '🏳️ ไม่รู้ ยอมแพ้ (0 คะแนน)' : 'ยังไม่ทาย จบตา ⏭';
+  $('#skipTurnBtn').textContent = S.final ? 'ข้ามคนนี้ (นับว่าไม่ได้ตอบ)' : 'ข้ามตาคนนี้ (เจ้าของห้อง)';
   $('#turnInfo').innerHTML = info;
   $('#guessBox').hidden = !myTurn || solved || out;
   $('#guessInput').disabled = $('#guessBtn').disabled = $('#endTurnBtn').disabled = waiting;
@@ -422,6 +431,7 @@ function renderGame() {
     ? `🎉 ถูกต้อง! คุณคือ "${me.word}" — ช่วยตอบคำถามเพื่อนต่อได้เลย`
     : out ? '💀 ทายผิดแล้ว หมดสิทธิ์รอบนี้ — นั่งรอรอบหน้า (ช่วยตอบคำถามเพื่อนได้นะ)'
     : waiting ? 'รอเพื่อนโหวตคำทาย...'
+    : myTurn && S.final ? `ตอบถูกได้ ${Math.max(1, S.players.filter((p) => p.inRound).length - S.players.filter((p) => p.solvedRank >= 0).length)} คะแนน · ผิดหรือยอมแพ้ได้ 0`
     : myTurn ? `⚠️ ทายผิด = หมดสิทธิ์รอบนี้ · ตอบถูกตอนนี้ได้ ${Math.max(1, S.players.filter((p) => p.inRound).length - S.players.filter((p) => p.solvedRank >= 0).length)} คะแนน`
     : '';
 
