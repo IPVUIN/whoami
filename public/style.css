@@ -60,6 +60,7 @@ button.ghost { background: transparent; }
 button.big { width: 100%; padding: 14px; font-size: 1.1rem; margin-top: 10px; }
 label { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; color: var(--muted); text-align: left; margin: 10px 0; }
 label input, label select { color: var(--text); }
+code { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; color: var(--accent); }
 
 .logo { font-size: 2.8rem; margin: 6px 0; letter-spacing: 1px; }
 .logo span { color: var(--accent); }

@@ -63,8 +63,9 @@
         </label>
         <label>จำนวนรอบ<input id="setRounds" type="number" min="1" max="10" /></label>
         <label>เวลาต่อรอบ (วินาที)<input id="setRoundTime" type="number" min="60" max="900" step="30" /></label>
-        <label id="customWrap" class="full">คำของคุณเอง (บรรทัดละคำ ใส่ชื่ออื่นคั่นด้วย | เช่น <code>ลูฟี่|luffy</code>)
-          <textarea id="setCustomList" rows="5"></textarea>
+        <label id="customWrap" class="full">
+          <span>คำของคุณเอง: บรรทัดละคำ ใส่ชื่ออื่นคั่นด้วย <code>|</code> เช่น <code>ลูฟี่|luffy</code></span>
+          <textarea placeholder="ลูฟี่|luffy&#10;โกคู|goku&#10;โคนัน" id="setCustomList" rows="5"></textarea>
         </label>
       </div>
       <button id="startBtn" class="primary big">เริ่มเกม</button>
