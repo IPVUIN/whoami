@@ -418,28 +418,38 @@ function renderGame() {
   }
   const waiting = S.pending.some((pg) => pg.id === S.me);
   const asker = S.players.find((p) => p.id === t?.askerId);
+  // ช่วงหมดเวลา: ไม่มีตา คนที่ยังเหลือแย่งกันตอบ
+  const canRace = S.final && me?.inRound && !solved && !out;
+  const pts = Math.max(1, S.players.filter((p) => p.inRound).length - S.players.filter((p) => p.solvedRank >= 0).length);
   let info;
-  if (!t) info = '<span class="muted">กำลังเปลี่ยนตา...</span>';
-  else if (S.final && myTurn) info = `<div class="q hl">⏰ หมดเวลา! ตาคุณตอบสุดท้าย</div><div class="muted">ห้ามถามแล้ว พิมพ์คำตอบเลย (ตอบได้ครั้งเดียว)</div>`;
-  else if (S.final) info = `<div class="q">⏰ ตาตอบสุดท้ายของ <span class="hl">${esc(asker?.name)}</span></div>
-      <div class="muted">คำของเขาคือ <b class="hl">${esc(asker?.word || '?')}</b> — รอเขาพิมพ์คำตอบ</div>`;
+  if (S.final && canRace) info = `<div class="q hl">⏰ หมดเวลา! แย่งกันตอบ!</div><div class="muted">ใครตอบถูกก่อนได้คะแนนก่อน · ห้ามถามแล้ว · ตอบได้ครั้งเดียว</div>`;
+  else if (S.final) {
+    const left = S.players.filter((p) => p.inRound && p.connected && p.solvedRank < 0 && !p.out).map((p) => esc(p.name));
+    info = `<div class="q">⏰ หมดเวลา! รอคนที่เหลือแย่งกันตอบ</div><div class="muted">ยังไม่ได้ตอบ: <b class="hl">${left.join(', ') || '-'}</b></div>`;
+  } else if (!t) info = '<span class="muted">กำลังเปลี่ยนตา...</span>';
   else if (myTurn) info = `<div class="q hl">🎤 ถึงตาคุณแล้ว!</div><div class="muted">ถามเพื่อน 1 คำถาม แล้วจะ <b>ทาย</b> หรือ <b>จบตา</b> ก็ได้</div>`;
   else info = `<div class="q">ตาของ <span class="hl">${esc(asker?.name)}</span></div>
       <div class="muted">คำของเขาคือ <b class="hl">${esc(asker?.word || '?')}</b> — ตอบคำถามเขาได้เลย</div>`;
   $('#endTurnBtn').textContent = S.final ? '🏳️ ไม่รู้ ยอมแพ้ (0 คะแนน)' : 'ยังไม่ทาย จบตา ⏭';
-  $('#skipTurnBtn').textContent = S.final ? 'ข้ามคนนี้ (นับว่าไม่ได้ตอบ)' : 'ข้ามตาคนนี้ (เจ้าของห้อง)';
   $('#turnInfo').innerHTML = info;
-  $('#guessBox').hidden = !myTurn || solved || out;
+  $('#guessBox').hidden = S.final ? !canRace : !myTurn || solved || out;
   $('#guessInput').disabled = $('#guessBtn').disabled = $('#endTurnBtn').disabled = waiting;
-  $('#skipTurnBtn').hidden = !(isHost() && t && !myTurn && !S.pending.some((pg) => pg.id === t.askerId));
+  $('#skipTurnBtn').hidden = S.final || !(isHost() && t && !myTurn && !S.pending.some((pg) => pg.id === t.askerId));
   $('#guessNote').textContent = solved
     ? `🎉 ถูกต้อง! คุณคือ "${me.word}" — ช่วยตอบคำถามเพื่อนต่อได้เลย`
     : out ? `💀 เฉลย: คุณคือ "${me.word}" — หมดสิทธิ์รอบนี้ นั่งรอรอบหน้า (ช่วยตอบคำถามเพื่อนได้นะ)`
     : waiting ? 'รอเพื่อนโหวตคำทาย...'
-    : myTurn && S.final ? `ตอบถูกได้ ${Math.max(1, S.players.filter((p) => p.inRound).length - S.players.filter((p) => p.solvedRank >= 0).length)} คะแนน · ผิดหรือยอมแพ้ได้ 0`
-    : myTurn ? `⚠️ ทายผิด = หมดสิทธิ์รอบนี้ · ตอบถูกตอนนี้ได้ ${Math.max(1, S.players.filter((p) => p.inRound).length - S.players.filter((p) => p.solvedRank >= 0).length)} คะแนน`
+    : canRace ? `ตอบถูกตอนนี้ได้ ${pts} คะแนน · ผิดหรือยอมแพ้ได้ 0`
+    : myTurn ? `⚠️ ทายผิด = หมดสิทธิ์รอบนี้ · ตอบถูกตอนนี้ได้ ${pts} คะแนน`
     : '';
 
+  // หมดเวลาแล้วเตือนทุกคนที่ยังตอบได้
+  if (canRace && renderGame.raceShown !== `${S.code}:${S.round}`) {
+    renderGame.raceShown = `${S.code}:${S.round}`;
+    beep(660, 0.3);
+    navigator.vibrate?.([100, 60, 100]);
+    setTimeout(() => $('#guessInput').focus(), 50);
+  }
   if (myTurn && lastAsker !== S.me) {
     beep(880, 0.2);
     navigator.vibrate?.(150);

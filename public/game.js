@@ -124,6 +124,7 @@
   function advanceTurn(room) {
     const r = room.r;
     r.turn = null;
+    if (r.final) return checkRoundEnd(room); // ช่วงหมดเวลาไม่มีตา ใครตอบก่อนก็ได้
     const n = r.turnOrder.length;
     for (let step = 1; step <= n; step++) {
       const idx = (r.turnIdx + step) % n;
@@ -309,24 +310,26 @@
       }
       // จบตาตัวเอง — เจ้าของห้องกดข้ามตาคนอื่นได้ เผื่อมีคน AFK
       case 'endTurn': {
-        if (room.phase !== 'playing' || !r.turn || r.pending[r.turn.askerId]) return false;
-        if (r.turn.askerId !== from && !isHost) return false;
-        const who = r.turn.askerId;
+        if (room.phase !== 'playing') return false;
         if (r.final) {
-          // ช่วงตอบสุดท้าย: ไม่ตอบ = ยอมแพ้ ได้ 0 คะแนน
-          r.out.push(who);
-          const ans = r.words[who].word;
-          addLog(room, who === from ? `🏳️ ${nameOf(room, who)} ยอมแพ้ — เฉลยคือ "${ans}"` : `⏭ เจ้าของห้องข้าม ${nameOf(room, who)} (ไม่ได้ตอบ) — เฉลยคือ "${ans}"`);
-          advanceTurn(room);
+          // ช่วงหมดเวลา: กดยอมแพ้ได้เองตลอด = 0 คะแนน
+          if (!r.participants.includes(from) || r.solved.includes(from) || r.out.includes(from) || r.pending[from]) return false;
+          r.out.push(from);
+          addLog(room, `🏳️ ${nameOf(room, from)} ยอมแพ้ — เฉลยคือ "${r.words[from].word}"`);
           checkRoundEnd(room);
           return true;
         }
+        if (!r.turn || r.pending[r.turn.askerId]) return false;
+        if (r.turn.askerId !== from && !isHost) return false;
+        const who = r.turn.askerId;
         if (who !== from) addLog(room, `⏭ เจ้าของห้องข้ามตาของ ${nameOf(room, who)}`);
         advanceTurn(room);
         return true;
       }
       case 'guess': {
-        if (room.phase !== 'playing' || r.turn?.askerId !== from) return false;
+        if (room.phase !== 'playing' || !r.participants.includes(from)) return false;
+        // ปกติทายได้เฉพาะตาตัวเอง / หมดเวลาแล้วใครตอบก่อนก็ได้ (คนละ 1 ครั้ง)
+        if (!r.final && r.turn?.askerId !== from) return false;
         if (r.solved.includes(from) || r.out.includes(from) || r.pending[from]) return false;
         const guess = String(a.text || '').trim().slice(0, 60);
         if (!guess) return false;
@@ -360,10 +363,10 @@
     const t = now();
     const r = room.r;
     if (!r.final && t >= r.endsAt) {
-      // หมดเวลา → ทุกคนที่ยังเหลือต้องพิมพ์คำตอบสุดท้ายทีละคน (คนละ 1 ครั้ง)
+      // หมดเวลา → คนที่ยังเหลือแย่งกันตอบ ไม่มีตา ใครถูกก่อนได้อันดับก่อน (คนละ 1 ครั้ง)
       r.final = true;
-      addLog(room, '⏰ หมดเวลา! คนที่เหลือต้องพิมพ์คำตอบสุดท้ายทีละคน');
-      if (!r.turn || !canStillPlay(room, r.turn.askerId)) advanceTurn(room);
+      r.turn = null;
+      addLog(room, '⏰ หมดเวลา! คนที่เหลือแย่งกันตอบ ใครตอบถูกก่อนได้คะแนนก่อน (คนละ 1 ครั้ง)');
       checkRoundEnd(room);
       return true;
     }
